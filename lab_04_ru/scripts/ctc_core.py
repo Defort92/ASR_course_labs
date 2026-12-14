@@ -24,8 +24,9 @@ def validate(emissions, alphabet, blank=BLANK):
 
 
 def merge_then_remove(path, blank):
-    # напишите ваш код здесь
-    raise NotImplementedError('STUDENT: complete collapse')
+    merged = [symbol for index, symbol in enumerate(path)
+              if index == 0 or symbol != path[index - 1]]
+    return ''.join(symbol for symbol in merged if symbol != blank)
 
 
 def collapse_path(path, blank=BLANK):
@@ -48,8 +49,8 @@ def enumerate_paths(emissions, alphabet, blank=BLANK):
 
 
 def sum_matching(records, target):
-    # напишите ваш код здесь
-    raise NotImplementedError('STUDENT: complete aggregate')
+    return math.fsum(record['probability'] for record in records
+                     if record['transcript'] == target)
 
 
 def sum_transcript_probability(records, target):
