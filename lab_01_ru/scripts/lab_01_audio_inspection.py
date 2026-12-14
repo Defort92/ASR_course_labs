@@ -208,6 +208,10 @@ def parse_args() -> argparse.Namespace:
 def main() -> None:
     args = parse_args()
     rows = analyze_audio_dir(args.audio_dir, args.out_dir)
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from asr_reports import write_report
+    write_report(1, args.out_dir, args.audio_dir)
     print(f"Проанализировано WAV-файлов: {len(rows)} из {args.audio_dir}")
     print(f"Графики и audio_summary.csv записаны в {args.out_dir}")
 

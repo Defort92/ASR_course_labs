@@ -114,6 +114,9 @@ def main() -> int:
     args = parser.parse_args()
     try:
         summary = run_lab(args.data_dir, args.output_dir)
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+        from asr_reports import write_report
+        write_report(3, args.output_dir)
     except (OSError, ValueError, KeyError, json.JSONDecodeError) as exc:
         parser.error(str(exc))
     print(f"Стоимость лучшего выравнивания: {summary['alignment_total_cost']:.3f}")

@@ -28,7 +28,10 @@ def main() -> None:
     run(str(SCRIPTS / "make_lab02_subset.py"), "--manifest", str(manifest))
     run(str(SCRIPTS / "augment_audio.py"), "--manifest", str(manifest), "--out-dir", str(augmented), "--seed", str(args.seed))
     run(str(SCRIPTS / "plot_augmentation_features.py"), "--clean", str(LAB_DIR / "data/wav/1272-128104-0000.wav"), "--augmented", str(augmented / "1272-128104-0000__noise_10db.wav"), "--out-dir", str(out_dir / "figures"))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from asr_reports import write_report
     if args.skip_asr:
+        write_report(2, out_dir, skip=True)
         print("Skipped ASR by request. Figures and deterministic waveform conditions are ready.")
         return
     raw = out_dir / "raw_asr.jsonl"
@@ -39,6 +42,7 @@ def main() -> None:
         asr_args += ["--allow-model-download"]
     run(*asr_args)
     run(str(SCRIPTS / "score_robustness.py"), "--input", str(raw), "--out-dir", str(out_dir / "results"))
+    write_report(2, out_dir)
     print(f"Lab 02 completed. Results: {out_dir / 'results'}")
 
 

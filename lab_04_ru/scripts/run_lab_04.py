@@ -51,6 +51,9 @@ def main():
             svg.append(f'<rect x="{x}" y="{y}" width="100" height="45" fill="{fill}" stroke="#333"/><text x="{x + 15}" y="{y + 29}" font-size="16">{value:.3f}</text>')
     svg.append('</svg>')
     (out / 'forward_table.svg').write_text('\n'.join(svg) + '\n', encoding='utf-8')
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from asr_reports import write_report
+    write_report(4, out)
 
 
 if __name__ == '__main__':
