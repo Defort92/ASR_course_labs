@@ -6,7 +6,7 @@ import csv
 import json
 from pathlib import Path
 
-from benchmark.normalize import score
+from benchmark.normalize import NORMALIZER_VERSION
 from benchmark.runner import RunResult
 from benchmark.schema import PredictionRecord, RunDescriptor
 
@@ -21,6 +21,26 @@ def _validate_comparable(language: str, runs: list[RunResult]) -> None:
         raise ValueError("нельзя сравнивать запуски с разными отпечатками набора данных")
     if len(normalizers) > 1:
         raise ValueError("нельзя сравнивать запуски с разными версиями нормализатора")
+    if normalizers and normalizers != {NORMALIZER_VERSION}:
+        raise ValueError("версия нормализатора не совпадает с текущей")
+    seen = set()
+    expected = None
+    for run in selected:
+        desc = run.descriptor
+        key = (desc.model_name, desc.model_id)
+        if key in seen:
+            raise ValueError(f"повторный запуск одной модели: {key}")
+        seen.add(key)
+        if desc.expected_items is not None and len(run.predictions) != desc.expected_items:
+            raise ValueError(f"Неполный запуск {desc.model_name}: {len(run.predictions)}/{desc.expected_items}")
+        records = {p.item_id: (p.reference, p.audio_seconds) for p in run.predictions}
+        if len(records) != len(run.predictions) or any(
+            p.language != language or p.status != "completed" for p in run.predictions
+        ):
+            raise ValueError("повторы ID, неверный язык или незавершённые предсказания")
+        if expected is not None and records != expected:
+            raise ValueError("для сравнения нужны одни и те же записи и эталоны")
+        expected = records
 
 
 def render_summary_table(language: str, runs: list[RunResult]) -> str:
@@ -33,7 +53,7 @@ def render_summary_table(language: str, runs: list[RunResult]) -> str:
         if not run:
             rows.append(f"| {name} | — | — | — | — | — | — | — | отсутствует |")
             continue
-        metrics = score([p.reference for p in run.predictions], [p.hypothesis for p in run.predictions], language)
+        metrics = run.metrics
         revision = run.descriptor.model_revision or "default"
         decoding = json.dumps(run.descriptor.decoding, ensure_ascii=False, sort_keys=True).replace("|", "\\|")
         rows.append(f"| {run.descriptor.model_id} / {revision} | {metrics.wer:.4f} | {metrics.cer:.4f} | {run.total_audio_seconds:.2f} | {run.total_inference_seconds:.2f} | {run.rtf:.4f} | {run.descriptor.device} / {run.descriptor.precision} | `{decoding}` | завершён |")
@@ -42,7 +62,7 @@ def render_summary_table(language: str, runs: list[RunResult]) -> str:
     if extensions:
         rows.extend(["", "### Дополнительные запуски (не входят в обязательное сравнение)", "", "| Модель / ревизия | WER | CER | Аудио, с | Инференс, с | RTF | Устройство / точность | Параметры декодирования | Статус |", "|---|---:|---:|---:|---:|---:|---|---|---|"])
         for run in extensions:
-            metrics = score([item.reference for item in run.predictions], [item.hypothesis for item in run.predictions], language)
+            metrics = run.metrics
             revision = run.descriptor.model_revision or "default"
             decoding = json.dumps(run.descriptor.decoding, ensure_ascii=False, sort_keys=True).replace("|", "\\|")
             rows.append(f"| {run.descriptor.model_id} / {revision} | {metrics.wer:.4f} | {metrics.cer:.4f} | {run.total_audio_seconds:.2f} | {run.total_inference_seconds:.2f} | {run.rtf:.4f} | {run.descriptor.device} / {run.descriptor.precision} | `{decoding}` | дополнение |")
@@ -78,11 +98,11 @@ def write_reports(language: str, runs: list[RunResult], output_dir: Path) -> tup
             if run is None:
                 writer.writerow({"model": name, "status": "отсутствует"})
                 continue
-            metrics = score([item.reference for item in run.predictions], [item.hypothesis for item in run.predictions], language)
+            metrics = run.metrics
             writer.writerow({"model": name, "model_id": run.descriptor.model_id, "model_revision": run.descriptor.model_revision or "default", "decoding": json.dumps(run.descriptor.decoding, ensure_ascii=False, sort_keys=True), "wer": f"{metrics.wer:.4f}", "cer": f"{metrics.cer:.4f}", "audio_seconds": f"{run.total_audio_seconds:.2f}", "inference_seconds": f"{run.total_inference_seconds:.2f}", "rtf": f"{run.rtf:.4f}", "device": run.descriptor.device, "precision": run.descriptor.precision, "status": "завершён"})
         for run in runs:
             if run.descriptor.language != language or run.descriptor.model_name != "whisper" or run.descriptor.model_id == CANONICAL["whisper"]:
                 continue
-            metrics = score([item.reference for item in run.predictions], [item.hypothesis for item in run.predictions], language)
+            metrics = run.metrics
             writer.writerow({"model": run.descriptor.model_name, "model_id": run.descriptor.model_id, "model_revision": run.descriptor.model_revision or "default", "decoding": json.dumps(run.descriptor.decoding, ensure_ascii=False, sort_keys=True), "wer": f"{metrics.wer:.4f}", "cer": f"{metrics.cer:.4f}", "audio_seconds": f"{run.total_audio_seconds:.2f}", "inference_seconds": f"{run.total_inference_seconds:.2f}", "rtf": f"{run.rtf:.4f}", "device": run.descriptor.device, "precision": run.descriptor.precision, "status": "дополнение"})
     return markdown_path, csv_path

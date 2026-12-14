@@ -13,13 +13,15 @@ class GigaAMAdapter(ASRAdapter):
     model_name = "gigaam"
     model_id = "ai-sage/GigaAM-v4"
     model_revision = "rnnt"
+    commit = "9fe3ebf50c9e0cce5eed60d546938632238b6a96"
 
     def preflight(self) -> None:
         if self.settings.language == "en" and not self.settings.gigaam_english_supported:
             raise RuntimeError("Поддержка английского языка GigaAM-v4 rnnt недоступна в этой зафиксированной upstream-ревизии.")
 
     def decode_settings(self):
-        return {"revision": "rnnt", "language": self.settings.language, **self.settings.decoding}
+        return {"commit": self.commit, "head": "raw", "fp16_encoder": self.settings.precision == "float16",
+                "longform_above_s": 30, **self.settings.decoding}
 
     def prepare(self) -> None:
         self.preflight()
@@ -31,7 +33,7 @@ class GigaAMAdapter(ASRAdapter):
             raise RuntimeError("Установите transformers для запуска GigaAM-v4.") from exc
         self._model = AutoModel.from_pretrained(
             self.model_id,
-            revision=self.model_revision,
+            revision=self.commit,
             trust_remote_code=True,
             device=self.settings.device,
             fp16_encoder=self.settings.precision == "float16",

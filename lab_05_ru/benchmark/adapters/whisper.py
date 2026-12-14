@@ -10,6 +10,7 @@ from .base import ASRAdapter
 class WhisperAdapter(ASRAdapter):
     model_name = "whisper"
     model_id = "large-v3-turbo"
+    model_revision = "0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf"
 
     def decode_settings(self):
         return {"language": self.settings.language, "beam_size": 5, **self.settings.decoding}
@@ -21,7 +22,9 @@ class WhisperAdapter(ASRAdapter):
             from faster_whisper import WhisperModel
         except ImportError as exc:
             raise RuntimeError("Установите faster-whisper для запуска Whisper.") from exc
-        self._model = WhisperModel(self.model_id, device=self.settings.device, compute_type=self.settings.precision)
+        from huggingface_hub import snapshot_download
+        checkpoint = snapshot_download("dropbox-dash/faster-whisper-large-v3-turbo", revision=self.model_revision)
+        self._model = WhisperModel(checkpoint, device=self.settings.device, compute_type=self.settings.precision)
 
     def transcribe(self, item: AudioItem) -> PredictionRecord:
         self.prepare()

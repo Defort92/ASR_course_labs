@@ -2,12 +2,15 @@
 --extra-index-url https://download.pytorch.org/whl/cu124
 torch==2.5.1+cu124
 torchaudio==2.5.1+cu124
-numpy>=2.0
+# onnxruntime 1.17.3 из gigaam собран с ABI NumPy 1.x.
+numpy==1.26.4
 datasets==2.21.0
 fsspec[http]==2024.6.1
 huggingface-hub==0.25.2
 packaging==24.2
-faster-whisper
+faster-whisper==1.2.1
+av<19
 transformers==4.46.3
-gigaam
+gigaam==0.1.0
 soundfile
+psutil

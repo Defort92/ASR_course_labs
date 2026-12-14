@@ -11,7 +11,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from benchmark.adapters import AdapterSettings, build_adapter
-from benchmark.dataset import AudioItem, FLEURS_CONFIGS, decode_audio, load_fleurs_test
+from benchmark.dataset import FLEURS_CONFIGS, fingerprint, load_test_items
+from benchmark.metrics import write_metrics
+from benchmark.experiment import save_environment, export_audio
 from benchmark.report import load_run, write_reports
 from benchmark.runner import run_benchmark
 
@@ -28,7 +30,7 @@ def parser() -> argparse.ArgumentParser:
     run.add_argument("--allow-download", action="store_true")
     run.add_argument("--acknowledge-model-terms", action="store_true")
     run.add_argument("--device", default="cuda")
-    run.add_argument("--precision", default="float16")
+    run.add_argument("--precision", choices=("float16", "float32"), default="float16")
     report = subcommands.add_parser("report", help="собрать завершённые запуски моделей в канонические сравнительные таблицы")
     report.add_argument("--language", choices=("en", "ru"), required=True)
     report.add_argument("--run-dir", type=Path, action="append", required=True, help="каталог с manifest.json и predictions.jsonl; повторите параметр для каждой модели")
@@ -45,23 +47,22 @@ def main() -> int:
             print(f"{name}: {adapter.descriptor().model_id} revision={adapter.descriptor().model_revision or 'default'}")
         return 0
     if args.command == "report":
-        paths = write_reports(args.language, [load_run(path) for path in args.run_dir], args.output_dir)
+        runs = [load_run(path) for path in args.run_dir]
+        paths = write_reports(args.language, runs, args.output_dir)
+        for path, saved in zip(args.run_dir, runs):
+            write_metrics(path, saved.predictions)
         print("\n".join(str(path) for path in paths))
         return 0
     if not (args.allow_download and args.acknowledge_model_terms):
         raise SystemExit("Для реального запуска требуются оба флага: --allow-download и --acknowledge-model-terms.")
     adapter = build_adapter(args.model, AdapterSettings(args.language, args.device, args.precision))
     adapter.preflight()
-    dataset = load_fleurs_test(args.language)
-    items = []
-    for index, row in enumerate(dataset):
-        audio, sample_rate = decode_audio(row["audio"])
-        item_id = str(row.get("id", row.get("path", index)))
-        duration = len(audio) / sample_rate
-        items.append(AudioItem(item_id, row["transcription"], audio, duration, sample_rate))
-    result = run_benchmark(adapter, items, getattr(dataset, "_fingerprint", "unknown"), args.output_dir)
-    for path in write_reports(args.language, [result], args.output_dir):
-        print(path)
+    items = load_test_items(args.language)
+    run_benchmark(adapter, items, fingerprint(args.language), args.output_dir)
+    save_environment(args.output_dir)
+    if args.model == "whisper":
+        export_audio(args.output_dir, items)
+    print(args.output_dir / "predictions_metrics.jsonl")
     return 0
 
 

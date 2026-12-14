@@ -43,6 +43,7 @@ class RunDescriptor:
     model_revision: str | None = None
     device: str = "unknown"
     precision: str = "unknown"
+    expected_items: int | None = None
 
     def __post_init__(self) -> None:
         if not all((self.model_name, self.model_id, self.dataset_fingerprint, self.normalizer_version)):
