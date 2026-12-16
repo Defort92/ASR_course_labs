@@ -4,11 +4,16 @@ torch==2.5.1+cu124
 torchaudio==2.5.1+cu124
 # onnxruntime 1.17.3 из gigaam собран с ABI NumPy 1.x.
 numpy==1.26.4
+# PyArrow 26 при импорте требует NumPy 2.x.
+pyarrow==17.0.0
 datasets==2.21.0
 fsspec[http]==2024.6.1
 huggingface-hub==0.25.2
 packaging==24.2
 faster-whisper==1.2.1
+# На Windows 4.9.3 аварийно завершался при загрузке Whisper. 4.6.0 импортирует pkg_resources.
+ctranslate2==4.6.0
+setuptools==80.9.0
 av<19
 transformers==4.46.3
 gigaam==0.1.0

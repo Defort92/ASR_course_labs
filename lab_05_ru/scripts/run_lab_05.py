@@ -16,6 +16,7 @@ from benchmark.metrics import write_metrics
 from benchmark.experiment import save_environment, export_audio
 from benchmark.report import load_run, write_reports
 from benchmark.runner import run_benchmark
+from benchmark.storage import configure_storage
 
 
 def parser() -> argparse.ArgumentParser:
@@ -29,6 +30,7 @@ def parser() -> argparse.ArgumentParser:
     run.add_argument("--output-dir", type=Path, required=True)
     run.add_argument("--allow-download", action="store_true")
     run.add_argument("--acknowledge-model-terms", action="store_true")
+    run.add_argument("--smoke", action="store_true", help="проверить одну запись без сохранения результатов")
     run.add_argument("--device", default="cuda")
     run.add_argument("--precision", choices=("float16", "float32"), default="float16")
     report = subcommands.add_parser("report", help="собрать завершённые запуски моделей в канонические сравнительные таблицы")
@@ -55,9 +57,18 @@ def main() -> int:
         return 0
     if not (args.allow_download and args.acknowledge_model_terms):
         raise SystemExit("Для реального запуска требуются оба флага: --allow-download и --acknowledge-model-terms.")
+    if sys.platform == "win32":
+        configure_storage()
     adapter = build_adapter(args.model, AdapterSettings(args.language, args.device, args.precision))
     adapter.preflight()
     items = load_test_items(args.language)
+    if args.smoke:
+        sample = max(items, key=lambda x: x.audio_seconds) if args.model == "gigaam" else items[0]
+        result = adapter.transcribe(sample)
+        if not result.hypothesis.strip():
+            raise RuntimeError(f"Пустой ответ {args.model} для {sample.item_id}")
+        print(args.model, args.language, len(items), sample.item_id, result.hypothesis[:90])
+        return 0
     run_benchmark(adapter, items, fingerprint(args.language), args.output_dir)
     save_environment(args.output_dir)
     if args.model == "whisper":

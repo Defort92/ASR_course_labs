@@ -11,13 +11,13 @@ import sys
 
 LAB = Path(__file__).resolve().parents[1]
 ROOT = LAB.parent
-CACHE = ROOT / ".cache"
 OUTPUTS = LAB / "outputs"
 ENVIRONMENTS = {"giga": "requirements_giga_and_whisper.txt", "nemo": "requirements_nemotron.txt"}
 sys.path.insert(0, str(LAB))
 
 from benchmark.experiment import build_report
 from benchmark.report import CANONICAL
+from benchmark.storage import CACHE, configure_storage
 
 
 def interpreter(env: str) -> Path:
@@ -41,6 +41,9 @@ def runtime_env(name: str) -> dict:
 def setup() -> None:
     tools = CACHE / "lab05-tools"
     uv = tools / "bin" / ("uv.exe" if os.name == "nt" else "uv")
+    existing = ROOT / ".cache/lab05-tools/bin" / uv.name
+    if existing.is_file():
+        uv = existing
     if not uv.is_file():
         execute(sys.executable, "-m", "pip", "install", "--target", tools, "uv==0.13.15")
     for name, requirements in ENVIRONMENTS.items():
@@ -60,7 +63,7 @@ def check() -> None:
         python = interpreter(name)
         if not python.is_file():
             raise SystemExit("Сначала выполните команду setup.")
-        imports = ("from transformers import AutoModelForRNNT, AutoProcessor" if name == "nemo" else
+        imports = ("import librosa.filters; from transformers import AutoModelForRNNT, AutoProcessor" if name == "nemo" else
                    "import torchaudio, onnxruntime, faster_whisper, ctranslate2; "
                    "from transformers import AutoModel; print(ctranslate2.get_supported_compute_types('cuda'))")
         execute(python, "-c", "import torch, pyarrow.parquet, soundfile, psutil; "
@@ -68,7 +71,7 @@ def check() -> None:
                 env=runtime_env(name))
 
 
-def run_all() -> None:
+def run_all(smoke=False) -> None:
     check()
     for model in CANONICAL:
         name = "nemo" if model == "nemotron" else "giga"
@@ -77,30 +80,35 @@ def run_all() -> None:
                     "--language", language, "--model", model, "--device", "cuda",
                     "--precision", "float32" if model == "nemotron" else "float16",
                     "--output-dir", OUTPUTS / f"{model}_{language}",
-                    "--allow-download", "--acknowledge-model-terms", env=runtime_env(name))
+                    "--allow-download", "--acknowledge-model-terms",
+                    *(["--smoke"] if smoke else []), env=runtime_env(name))
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["setup", "check", "run", "report"])
+    parser.add_argument("action", choices=["setup", "check", "prepare", "smoke", "run", "report"])
     parser.add_argument("--accept-terms", action="store_true", help="подтвердить принятие условий трёх моделей")
     args = parser.parse_args()
-    os.environ.update(
-        PYTHONUTF8="1", HF_HOME=str(CACHE / "lab05-hf"), HF_HUB_DISABLE_TELEMETRY="1",
-        HF_HUB_DOWNLOAD_TIMEOUT="180", UV_CACHE_DIR=str(CACHE / "uv"), UV_HTTP_TIMEOUT="180",
-        UV_PYTHON_INSTALL_DIR=str(CACHE / "uv-python"), UV_PYTHON_BIN_DIR=str(CACHE / "uv-bin"),
-        PIP_CACHE_DIR=str(CACHE / "pip"),
-    )
+    if args.action in ("prepare", "smoke", "run") and not args.accept_terms:
+        parser.error("Прочитайте условия в RUN.md. После принятия добавьте --accept-terms.")
+    if args.action != "report":
+        configure_storage()
     if args.action == "setup":
         setup()
     elif args.action == "check":
         check()
-    else:
-        if args.action == "run":
-            if not args.accept_terms:
-                parser.error("Прочитайте условия в RUN.md. После принятия добавьте --accept-terms.")
-            run_all()
+    elif args.action != "report":
+        if args.action == "prepare":
+            from prefetch import prefetch
+            prefetch()
+        os.environ.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1")
+        run_all(smoke=args.action != "run")
+    if args.action in ("run", "report"):
         print("Отчёт:", build_report(LAB))
+        sys.path.insert(0, str(ROOT))
+        from asr_reports import write_index, write_report
+        write_report(5, OUTPUTS)
+        write_index()
         print("Прослушивание:", OUTPUTS / "listen.html")
 
 

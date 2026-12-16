@@ -29,29 +29,165 @@
 
 <!-- BEGIN LAB05 -->
 
-**Эксперимент ещё не проведён.** После шести полных запусков [скрипт](RUN.md) заполнит этот раздел сведениями об окружении, двумя таблицами и десятью примерами.
+## Аппаратное и программное окружение
+
+**whisper_ru, gigaam_ru, whisper_en, gigaam_en**
+
+- 12th Gen Intel(R) Core(TM) i5-12450H, ОЗУ 15.71 ГиБ. NVIDIA GeForce RTX 4060 Laptop GPU, видеопамять 8.0 ГиБ.
+- Windows-11-10.0.22631-SP0, Python 3.12.1, CUDA 12.4.
+- torch 2.5.1+cu124, torchaudio 2.5.1+cu124, transformers 4.46.3, faster-whisper 1.2.1, ctranslate2 4.6.0, gigaam 0.1.0, datasets 2.21.0, huggingface-hub 0.25.2, pyarrow 17.0.0, soundfile 0.14.0, numpy 1.26.4.
+
+**nemotron_ru, nemotron_en**
+
+- 12th Gen Intel(R) Core(TM) i5-12450H, ОЗУ 15.71 ГиБ. NVIDIA GeForce RTX 4060 Laptop GPU, видеопамять 8.0 ГиБ.
+- Windows-11-10.0.22631-SP0, Python 3.12.1, CUDA 12.4.
+- torch 2.6.0+cu124, transformers 5.13.0, datasets 5.2.0, huggingface-hub 1.33.0, pyarrow 26.0.1, soundfile 0.14.0, numpy 2.5.5.
+
+## ru_ru · 775 записей
+
+| Модель / ревизия | WER | CER | Аудио, с | Инференс, с | RTF | Устройство / точность | Параметры декодирования | Статус |
+|---|---:|---:|---:|---:|---:|---|---|---|
+| large-v3-turbo / 0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf | 0.0528 | 0.0145 | 8993.82 | 333.66 | 0.0371 | cuda / float16 | `{"beam_size": 5, "language": "ru"}` | завершён |
+| nvidia/nemotron-3.5-asr-streaming-0.6b / ea30d66debe3740a08b573244286791d423d6b3e | 0.1378 | 0.0562 | 8993.82 | 232.31 | 0.0258 | cuda / float32 | `{"mode": "offline", "target_lang": "ru-RU"}` | завершён |
+| ai-sage/GigaAM-v4 / rnnt | 0.0803 | 0.0441 | 8993.82 | 168.63 | 0.0187 | cuda / float16 | `{"commit": "9fe3ebf50c9e0cce5eed60d546938632238b6a96", "fp16_encoder": true, "head": "raw", "longform_above_s": 30}` | завершён |
+
+Минимум WER у whisper (5.28%). Минимум CER у whisper (1.45%). Минимум RTF у gigaam (0.0187).
+
+### ru_ru №1 · ID 1953:60
+
+Эталон — в последствие он был перемещён в госпиталь адденбрук в кембридже
+
+| Модель | WER | Распознанный текст |
+|---|---:|---|
+| whisper | 40.00% | Впоследствии он был перемещен в госпиталь Оденбрук в Кембридже. |
+| nemotron | 40.00% | Впоследствии он был перемещен в госпиталь Оденбруг в Кембридже. |
+| gigaam | 40.00% | впоследствии он был перемещен в госпиталь аденбрук в кембридже |
+
+### ru_ru №2 · ID 1953:351
+
+Эталон — в последствие он был перемещён в госпиталь адденбрук в кембридже
+
+| Модель | WER | Распознанный текст |
+|---|---:|---|
+| whisper | 40.00% | Впоследствии он был перемещен в госпиталь Оденбрук в Кембридже. |
+| nemotron | 40.00% | Впоследствии он был перемещен в госпиталь Оденбруг в Кембридже |
+| gigaam | 40.00% | впоследствии он был перемещен в госпиталь аденбрук в кембридже |
+
+### ru_ru №3 · ID 1891:21
+
+Эталон — лаккха сингх исполнил чхаппан бхог бхаджан певец раджу кханделвал пел вместе с ним
+
+| Модель | WER | Распознанный текст |
+|---|---:|---|
+| whisper | 38.46% | Лакха Сингх исполнил Чхапанпхо Пхаджан. Певец Раджу Ханделвал пел вместе с ним. |
+| nemotron | 46.15% | Лакха Синг исполнил Чаппанпхоп Хаджан, певец Раджу Ханделвал пел вместе с ним |
+| gigaam | 38.46% | лакхасингх исполнил чхаппанджан певец раджу кханделвал пел вместе с ним |
+
+### ru_ru №4 · ID 1891:409
+
+Эталон — лаккха сингх исполнил чхаппан бхог бхаджан певец раджу кханделвал пел вместе с ним
+
+| Модель | WER | Распознанный текст |
+|---|---:|---|
+| whisper | 38.46% | Лакха Синг исполнил Чхапан Пхок Пхаджан, певец Раджу Кханделвал пел вместе с ним. |
+| nemotron | 46.15% | Лакхасинг исполнил Чхапан Пхок Пхаджан певец Раджу Канделвал пел вместе с ним. |
+| gigaam | 38.46% | лакхасингх исполнил чхапан пхог пхджан певец раджу кханделвал пел вместе с ним |
+
+### ru_ru №5 · ID 1730:591
+
+Эталон — автобусы отправляются с межрайонной автостанции за рекой в течение всего дня хотя большая часть особенно направляющиеся на восток и в джакар/бумтанг отбывают с 06:30 до 07:30
+
+| Модель | WER | Распознанный текст |
+|---|---:|---|
+| whisper | 38.46% | автобусы отправляются межрайонной автостанции за рекой в течение всего дня хотя большая часть особенно направляющийся на восток и в джекар бумтанга отбывает 6 30 до 7 30 утра |
+| nemotron | 38.46% | Автобусы отправляются межрайонной автостанцией за рекой в течение всего дня, хотя большая часть, особенно направляющаяся на восток и в Джакар Бумтанг, отбывает шеститридцати до семи тридцать утра. |
+| gigaam | 46.15% | автобусы отправляются межрайонной автостанцией за рекой в течение всего дня хотя большая часть особенно направляющихся на восток и в джакар бум танг отбывает с шести тридцати до семи тридцати утра |
+
+## en_us · 647 записей
+
+| Модель / ревизия | WER | CER | Аудио, с | Инференс, с | RTF | Устройство / точность | Параметры декодирования | Статус |
+|---|---:|---:|---:|---:|---:|---|---|---|
+| large-v3-turbo / 0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf | 0.0517 | 0.0221 | 6387.90 | 253.39 | 0.0397 | cuda / float16 | `{"beam_size": 5, "language": "en"}` | завершён |
+| nvidia/nemotron-3.5-asr-streaming-0.6b / ea30d66debe3740a08b573244286791d423d6b3e | 0.1133 | 0.0632 | 6387.90 | 155.29 | 0.0243 | cuda / float32 | `{"mode": "offline", "target_lang": "en-US"}` | завершён |
+| ai-sage/GigaAM-v4 / rnnt | 0.0839 | 0.0481 | 6387.90 | 122.24 | 0.0191 | cuda / float16 | `{"commit": "9fe3ebf50c9e0cce5eed60d546938632238b6a96", "fp16_encoder": true, "head": "raw", "longform_above_s": 30}` | завершён |
+
+Минимум WER у whisper (5.17%). Минимум CER у whisper (2.21%). Минимум RTF у gigaam (0.0191).
+
+### en_us №1 · ID 1996:188
+
+Эталон — australia's mitchell gourley finished eleventh in the men's standing super-g czech competitor oldrich jelinek finished sixteenth in the men's sitting super-g
+
+| Модель | WER | Распознанный текст |
+|---|---:|---|
+| whisper | 47.62% | Australia's Mitchell Gowry finished 11th in the men's standing Super G. Chet's competitor Ulrich Joklin finished 16th in the men's sitting Super G. |
+| nemotron | 38.10% | Australia's Mitchell Gowry finished the eleventh in the men's standing Super Ghet's competitor Ulrick Jucklyn finished sixteenth in the men's sitting Super G. |
+| gigaam | 38.10% | australia's mitchell gowrie finished eleventh in the men's standing super g chets competitor ulrich juklin finished sixteenth in the men's sitting super g |
+
+### en_us №2 · ID 1978:270
+
+Эталон — for the springboks it ended a five-match losing streak
+
+| Модель | WER | Распознанный текст |
+|---|---:|---|
+| whisper | 44.44% | For the spring box, it ended a five match losing streak. |
+| nemotron | 44.44% | For the spring box, it ended a five match losing streak. |
+| gigaam | 22.22% | for the springboks it ended a five match losing streak |
+
+### en_us №3 · ID 1996:250
+
+Эталон — australia's mitchell gourley finished eleventh in the men's standing super-g czech competitor oldrich jelinek finished sixteenth in the men's sitting super-g
+
+| Модель | WER | Распознанный текст |
+|---|---:|---|
+| whisper | 38.10% | Australia's Mitchell Gourley finished 11th in the men's standing Super G. Czech competitor Uldrich Delenic finished 16th in the men's sitting Super G. |
+| nemotron | 33.33% | Australia's Mitchell Gorley finished eleventh in the men standing super G check competitor Oldrich Delenick finished sixteenth in the men sitting Superg. |
+| gigaam | 33.33% | australia's mitchell gorley finished eleventh in the men's standing super g czech competitor aldrich delenic finished sixteenth in the men's sitting super g |
+
+### en_us №4 · ID 1885:176
+
+Эталон — between 10:00-11:00 pm mdt a fire was started by the inmates in the yard
+
+| Модель | WER | Распознанный текст |
+|---|---:|---|
+| whisper | 35.71% | Between 10 to 11 p.m. mountain time, a fire was started by the inmates in the yard. |
+| nemotron | 28.57% | Between ten to eleven PM Mountain, a fire was started by the inmates in the yard. |
+| gigaam | 42.86% | between ten to eleven p mountain time a fire was started by the inmates in the yard |
+
+### en_us №5 · ID 1891:427
+
+Эталон — lakkha singh presented the chhappan bhog bhajan as well singer raju khandelwal was accompanying him
+
+| Модель | WER | Распознанный текст |
+|---|---:|---|
+| whisper | 33.33% | Lak Ha Singh presented the Chapan Bajan as well. Singer Raju Khandelwal was accompanying him. |
+| nemotron | 26.67% | Lakha Singh presented the Shapan Black Bhajan as well singer Raju Kandewal was accompanying him. |
+| gigaam | 33.33% | lach singh presented the chapan bajan as well singer raju kandel was accompanying him |
 
 <!-- END LAB05 -->
 
 ## Разбор после прослушивания
 
-Для каждой записи нужно сопоставить услышанный фрагмент с эталоном и тремя ответами. Если причина неясна, достаточно отметить это и привести наблюдаемое расхождение.
+Для каждого языка выбраны пять записей с наибольшим WER у Whisper среди непустых ответов. Повторяющиеся фразы позволяют сравнить, как меняется распознавание при разном произношении одного текста.
 
 | Пример | Что слышно и где расходятся тексты | Возможная причина ошибки |
 |---|---|---|
-| ru_ru №1 | | |
-| ru_ru №2 | | |
-| ru_ru №3 | | |
-| ru_ru №4 | | |
-| ru_ru №5 | | |
-| en_us №1 | | |
-| en_us №2 | | |
-| en_us №3 | | |
-| en_us №4 | | |
-| en_us №5 | | |
+| ru_ru №1 | Начало фразы звучит слитно. Все три системы пишут «впоследствии он был перемещен», в эталоне стоит «в последствие он был перемещён». | В этом контексте слитное написание наречия правильно. Разбиение на слова и различие «е/ё» повышают WER даже при верной передаче смысла. |
+| ru_ru №2 | В другой записи той же фразы слышится «Аденбрук». GigaAM даёт «аденбрук», Whisper — «Оденбрук», Nemotron — «Оденбруг». В эталоне — «адденбрук». | На слух трудно восстановить удвоенную «д» и различить конечные «к» и оглушённую «г». Похожий результат в первой записи не даёт оснований объяснять ошибки только фоновым шумом. |
+| ru_ru №3 | Название «чхаппан бхог бхаджан» звучит почти слитно. Whisper выдаёт «Чхапанпхо Пхаджан», Nemotron — «Чаппанпхоп Хаджан», GigaAM — «чхаппанджан». | При быстром переходе между непривычными сочетаниями согласных все системы теряют границы слов. GigaAM объединяет три слова в одно. |
+| ru_ru №4 | Диктор читает то же название медленно, с паузами. Whisper и Nemotron дают «Чхапан Пхок Пхаджан», GigaAM — «чхапан пхог пхджан». | Паузы помогают выделить три слова. Начало «бхог» звучит близко к «пх», что может объяснить общую для моделей замену. |
+| ru_ru №5 | В конце слышно «до семи тридцати утра». Whisper пишет «до 7 30 утра», Nemotron — «до семи тридцать утра», GigaAM — «до семи тридцати утра». Эталон заканчивается на «до 07:30». | В эталоне время записано цифрами и отсутствует слышимое «утра». Даже дословная передача этого фрагмента у GigaAM приводит к ошибкам по WER. |
+| en_us №1 | Вместо ожидаемого Czech слышится что-то близкое к «четс». Whisper пишет Chet’s, GigaAM — chets, а Nemotron объединяет этот фрагмент с Super G в Super Ghet’s. | Произношение отличается от ожидаемого по эталону. Короткий сигнал слышен раньше, около men’s, поэтому его влияние на распознавание Czech неясно. |
+| en_us №2 | Название команды Springboks звучит почти как spring box. Whisper и Nemotron выбирают два слова, GigaAM сохраняет название. Все три пишут five match вместо five-match. | Близкие по звучанию варианты различаются по смыслу. В короткой фразе из девяти слов даже одно расхождение в разбиении five-match даёт две операции редактирования и WER 22,22 % у GigaAM. |
+| en_us №3 | В отличие от №1, здесь отчётливо слышно Czech. Whisper и GigaAM передают его верно, Nemotron пишет check. Фамилия Jelinek звучит близко к Delenic, у Nemotron — Delenick, у остальных — Delenic. | Czech и check звучат одинаково. Для фамилии все три системы выбрали написание, близкое к произношению диктора. У Whisper дополнительно расходятся 11th и 16th с числительными, записанными словами. |
+| en_us №4 | Слышно «ten to eleven p.m. Mountain Time». Whisper передаёт время цифрами и сохраняет Mountain Time. Nemotron пропускает Time, а GigaAM передаёт p.m. как p. В эталоне стоит «10:00-11:00 pm mdt». | Диктор произносит интервал словами и не уточняет daylight. Эталон использует сокращение MDT, поэтому даже близкий к речи ответ Whisper получает WER 35,71 %. |
+| en_us №5 | Имя Lakkha Singh произнесено по слогам. Whisper пишет Lak Ha Singh, Nemotron — Lakha Singh, GigaAM — lach singh. В названии песни Whisper и GigaAM пропускают bhog, Nemotron подставляет Black. | Паузы внутри имени могли повлиять на разбиение слов. Шум особенно заметен в начале и конце записи, а расхождения в названии песни приходятся на середину. |
 
 ## Выводы и ограничения
 
-После прослушивания сопоставить точность и скорость по двум таблицам и привести пример характерной ошибки.
+На обеих тестовых выборках **Whisper показал наименьшую долю ошибок**. На русском языке WER составил 5,28 %, CER — 1,45 %, на английском — 5,17 % и 2,21 % соответственно. По WER преимущество перед ближайшей моделью, GigaAM, составило 2,74 процентного пункта на русском и 3,23 на английском.
+
+**GigaAM обработал записи быстрее всех**. На русскую выборку ушло 168,63 с против 333,66 с у Whisper, на английскую — 122,24 с против 253,39 с. Таким образом, при пакетной обработке на RTX 4060 выбор GigaAM примерно вдвое сокращает время распознавания ценой роста WER. Nemotron занял второе место по скорости и третье по точности на обоих языках. Для него измерялось время обработки целой записи, поэтому по этим данным нельзя оценить задержку выдачи первых слов в потоковом режиме.
+
+При прослушивании удалось отделить ошибки, меняющие смысл, от расхождений в записи одного и того же высказывания. Например, замена Springboks на spring box в английском примере №2 скрывает название команды. В русском примере №5 GigaAM точно передаёт окончание фразы о времени отправления, но эталон содержит цифры и опускает слово «утра». Для оценки вклада таких различий можно повторно рассчитать WER с единой записью времени и числительных, сохранив исходные метрики для сравнения.
 
 FLEURS содержит чтение подготовленных текстов. Перенос результатов на спонтанную речь, диалоги или телефонное аудио потребует отдельной проверки. Выбор сложных примеров по Whisper смещает разбор в сторону ошибок этой системы. Ранжировать модели по этим десяти записям нельзя.

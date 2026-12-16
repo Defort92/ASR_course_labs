@@ -9,7 +9,7 @@ Set-Location 'G:\ITMO\ASR_course_labs'
 python lab_05_ru/scripts/lab05.py setup
 ```
 
-Команда устанавливает пакеты в `.venv-asr-lab05-giga` и `.venv-asr-lab05-nemo`, при необходимости загружает uv и Python 3.12. Затем проверяет импорты, видимость GPU и FFmpeg. Веса и FLEURS на этом шаге не загружаются. Для установки и эксперимента нужны интернет и несколько гигабайт свободного места. Кэши сохраняются в `.cache` проекта.
+Команда устанавливает пакеты в `.venv-asr-lab05-giga` и `.venv-asr-lab05-nemo` в корне проекта на G:, при необходимости загружает uv и Python 3.12. Затем проверяет импорты, видимость GPU и FFmpeg. Веса и FLEURS на этом шаге не загружаются. На Windows загрузки и кэши лабораторной находятся в `G:\installations\downloads\lab05`, в том числе модели и данные в `hf\hub`, временные файлы в `tmp`. Настройки действуют только для запускаемых процессов. Без доступного каталога на G: скрипт остановится.
 
 После установки отдельно повторить проверку можно командой `python lab_05_ru/scripts/lab05.py check`.
 
@@ -20,7 +20,17 @@ python lab_05_ru/scripts/lab05.py setup
 - [GigaAM-v4 RNNT](https://huggingface.co/ai-sage/GigaAM-v4/tree/rnnt) использует [MIT](https://huggingface.co/ai-sage/GigaAM-v4/blob/rnnt/LICENSE). Для загрузки через Transformers выполняется [код модели из фиксированной ревизии](https://huggingface.co/ai-sage/GigaAM-v4/blob/9fe3ebf50c9e0cce5eed60d546938632238b6a96/modeling_gigaam.py) с параметром `trust_remote_code=True`.
 - Источник записей и условия использования указаны в [карточке Google FLEURS](https://huggingface.co/datasets/google/fleurs).
 
-После принятия условий выполните одну команду.
+После принятия условий один раз подготовьте данные и модели. Нужен интернет и Python 3.11+ для проверки контрольных сумм.
+
+```powershell
+python lab_05_ru/scripts/lab05.py prepare --accept-terms
+```
+
+Команда загружает только тестовые выборки FLEURS и файлы закреплённых версий моделей, сверяет хеши и проверяет по одной записи для каждой из шести пар. Для повторной проверки без сети используйте `python lab_05_ru/scripts/lab05.py smoke --accept-terms`. Проверки не меняют результаты в `outputs`.
+
+Перед запуском проверьте `nvidia-smi`. На RTX 4060 с 8 ГБ при занятых другими процессами 5 ГБ проба Nemotron в FP32 сильно замедлялась. Дождитесь освобождения GPU. Даже при хранении всех загрузок на G: Windows может временно увеличить файл подкачки на C:.
+
+После подготовки запустите полный эксперимент без повторных скачиваний.
 
 ```powershell
 python lab_05_ru/scripts/lab05.py run --accept-terms

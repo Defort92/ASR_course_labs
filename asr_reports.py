@@ -2,11 +2,13 @@
 import base64
 import csv
 import json
+import re
 from html import escape
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-TITLES = ["От звука к признакам", "Устойчивость Whisper", "Витерби и языковая модель", "Как CTC выбирает текст"]
+TITLES = ["От звука к признакам", "Устойчивость Whisper", "Витерби и языковая модель", "Как CTC выбирает текст",
+          "Сравнение систем распознавания речи"]
 STYLE = """
 *{box-sizing:border-box}body{margin:auto;padding:4vw 5vw 8vw;max-width:1180px;background:#f3f6fa;color:#182f49;font:17px/1.55 'Segoe UI',sans-serif}
 header,section,details,a{display:block;background:white;padding:22px 3%;margin:16px 0;border-radius:16px;box-shadow:0 3px 15px #153d630b;overflow:auto}
@@ -129,6 +131,50 @@ def ctc(out):
     return f'Подходят {len(matches)} из {len(paths)} путей. Вероятность строки «{s["target"]}» равна {fmt(s["transcript_probability"],5)}.',body
 
 
+def comparison(out):
+    """Render the sections and tables used by lab 05's REPORT.md."""
+    source = (out.parent / "REPORT.md").read_text(encoding="utf8")
+    body = """<style>
+    section a{display:inline;padding:0;margin:0;font-size:inherit;box-shadow:none}
+    section{overflow-wrap:anywhere}table{white-space:normal;font-size:15px}
+    td,th{vertical-align:top}td:first-child{min-width:100px}
+    .scroll{overflow:auto}.scroll table{min-width:640px}
+    .wide table{min-width:1040px}.wide td:first-child{width:18%}
+    h3{border-top:1px solid #dfe8ef;padding-top:20px}
+    </style>"""
+    for part in re.split(r"^## ", source, flags=re.M)[1:]:
+        title, text = part.split("\n", 1)
+        content = ""
+        for block in re.split(r"\n\s*\n", text.strip()):
+            if block.startswith("<!--"):
+                continue
+            if block.startswith("### "):
+                lang = block[4:6]
+                index = int(block.rsplit(":", 1)[1])
+                wav = out / f"whisper_{lang}" / f"test_{index}.wav"
+                if not wav.is_file():
+                    raise FileNotFoundError(wav)
+                content += f"<h3>{escape(block[4:])}</h3>" + media(wav)
+            elif block.startswith("|"):
+                rows = [[v.strip().strip("`") for v in line.strip("|").split("|")]
+                        for line in block.splitlines()]
+                css = "scroll wide" if len(rows[0]) > 5 else "scroll"
+                content += f'<div class="{css}">' + table(rows[0], rows[2:]) + "</div>"
+            else:
+                html = escape(block).replace(r"\(\sum_i D_i / \sum_i N_i\)", "Σ Dᵢ / Σ Nᵢ")
+                html = html.replace(r"\(", "").replace(r"\)", "").replace("D_i", "Dᵢ").replace("N_i", "Nᵢ")
+                html = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", html)
+                html = re.sub(r"`([^`]+)`", r"<code>\1</code>", html)
+                html = re.sub(r"\[(.+?)\]\((https://[^)]+)\)", r'<a href="\2">\1</a>', html)
+                html = re.sub(r"\[([^]]+)\]\([^)]+\)", r"\1", html)
+                if html.startswith("- "):
+                    content += "<ul>" + "".join(f"<li>{line[2:]}</li>" for line in html.splitlines()) + "</ul>"
+                else:
+                    content += f"<p>{html}</p>"
+        body += section(title, content)
+    return "Whisper, Nemotron и GigaAM на русской и английской речи · Google FLEURS", body
+
+
 def page(title, label, lead, content):
     return (f'<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
             f'<title>{escape(title)}</title><style>{STYLE}</style><body><header><b>{label}</b><h1>{escape(title)}</h1>'
@@ -136,18 +182,25 @@ def page(title, label, lead, content):
 
 
 def write_report(number, out, audio=None, skip=False):
-    generators = [lambda: audio_report(out,audio),lambda: whisper(out,skip),lambda: alignment(out),lambda: ctc(out)]
+    generators = [lambda: audio_report(out,audio),lambda: whisper(out,skip),lambda: alignment(out),lambda: ctc(out),
+                  lambda: comparison(out)]
     lead, body = generators[number-1]()
     path = out/("features.html" if skip else "report.html")
     path.write_text(page(TITLES[number-1],f"ASR / 0{number}",lead,body),encoding="utf8")
     print("HTML:",path.resolve())
 
 
-if __name__ == "__main__":
+def write_index():
     links = ""
     for i,title in enumerate(TITLES,1):
         lab = ROOT/f"lab_0{i}_ru"
-        write_report(i,lab/"outputs",lab/"data/wav")
         links += f'<a href="{lab.name}/outputs/report.html">0{i}　 {title} →</a>'
-    (ROOT/"Reports.html").write_text(page("Распознавание речи","ASR / 01–04","Результаты лабораторных работ",links),encoding="utf8")
+    (ROOT/"Reports.html").write_text(page("Распознавание речи",f"ASR / 01–{len(TITLES):02d}","Результаты лабораторных работ",links),encoding="utf8")
+
+
+if __name__ == "__main__":
+    for i in range(1, len(TITLES)+1):
+        lab = ROOT/f"lab_0{i}_ru"
+        write_report(i,lab/"outputs",lab/"data/wav")
+    write_index()
 
